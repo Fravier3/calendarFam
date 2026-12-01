@@ -1,6 +1,6 @@
 import './style.css';
 import * as cloud from './cloud.js';
-import {addDays,atDate,clamp,dateKey,dateLabel,defaults,monthStart,readableHour,safe,sortedEvents,ZONE} from './data.js';
+import {addDays,clamp,countdownLabel,dateKey,dateLabel,defaults,monthStart,readableHour,safe,sortedEvents,ZONE} from './data.js';
 import {calendarView} from './calendar.js';
 import {photoForm,settingsForm,widgetsForm} from './settings.js';
 import {landscapes} from './landscapes.js';
@@ -118,6 +118,9 @@ async function changeBackground() {
   }
 }
 function updateClock() {
+  for(const counter of root.querySelectorAll('[data-countdown]')){
+    counter.textContent=countdownLabel(counter.dataset.countdown);
+  }
   const time=root.querySelector('[data-clock]');
   if(!time)return;
   const parts=new Intl.DateTimeFormat('en-US',{...clockSettings,hour12:!settings.hour24,...(settings.seconds?{second:'2-digit'}:{})}).formatToParts(new Date());
@@ -150,7 +153,9 @@ function ambientView() {
   ${settings.clock?`<div class="clock">${settings.date?`<p>${date}</p>`:''}<time data-clock><span class="clock-digits"><span class="clock-number"></span><span class="clock-separator">:</span><span class="clock-number"></span>${settings.seconds?`<span class="clock-separator">:</span><span class="clock-number"></span>`:''}</span><small></small></time></div>`:(settings.date?`<p class="only-date">${date}</p>`:'')}
   ${settings.weather?`<div class="weather"><p>${tv?'Cayey':'Cayey, Puerto Rico'}</p><div class="weather-data">${weatherDisplay()}</div></div>`:''}</div>
   <div class="ambient-meta">${settings.next&&next?`<p><small>Próximo evento</small><strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))} · ${readableHour(next.start)}</span></p>`:''}
-  ${settings.widgets.map(widget=>`<p><small>${safe(widget.title)}</small><strong>${widget.type==='countdown'?Math.max(0,Math.round((atDate(widget.date)-atDate(today))/86_400_000))+' días':safe(widget.text)}</strong></p>`).join('')}
+  ${settings.widgets.map(widget=>widget.type==='countdown'
+    ?`<p class="countdown-widget"><small>${safe(widget.title)}</small><strong class="countdown-value" data-countdown="${safe(widget.date)}">${safe(countdownLabel(widget.date))}</strong></p>`
+    :`<p><small>${safe(widget.title)}</small><strong>${safe(widget.text)}</strong></p>`).join('')}
   </div><div class="credit"></div></section>`;
 }
 function accountView() {
