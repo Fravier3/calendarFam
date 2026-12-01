@@ -4,24 +4,25 @@ const arrows = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 export function tvNavigation(root, activeTab, goBack) {
   let timer;
   const menu = () => root.querySelector('.tv-menu');
+  const closeButton = () => root.querySelector('[data-close-app]');
   const focus = button => button?.focus({preventScroll:true});
 
   function hide() {
     clearTimeout(timer);
     const nav = menu();
-    if (!nav) return;
-    if (nav.contains(document.activeElement)) document.activeElement.blur();
-    nav.hidden = true;
+    const close = closeButton();
+    if (nav?.contains(document.activeElement)||close===document.activeElement) document.activeElement.blur();
+    if(nav)nav.hidden = true;
+    if(close)close.hidden = true;
   }
 
   function show() {
     const nav = menu();
-    if (!nav || activeTab() !== 'ambient') return;
-    nav.hidden = false;
-    if (activeTab() === 'ambient') {
-      clearTimeout(timer);
-      timer = setTimeout(hide, MENU_IDLE);
-    }
+    const close = closeButton();
+    if (nav && activeTab() === 'ambient') nav.hidden = false;
+    if (close) close.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(hide, MENU_IDLE);
   }
 
   document.addEventListener('keydown', event => {
@@ -52,7 +53,8 @@ export function tvNavigation(root, activeTab, goBack) {
     event.preventDefault();
 
     const rows = [
-      [...root.querySelectorAll('.tv-menu:not([hidden]) button')],
+      [...root.querySelectorAll('.tv-close:not([hidden])')],
+      [...root.querySelectorAll('.tv-menu:not([hidden]) button:not([hidden])')],
       [...root.querySelectorAll('.period button')],
       [...root.querySelectorAll('.segments button')],
       [...root.querySelectorAll('.week-day')],
@@ -90,12 +92,8 @@ export function tvNavigation(root, activeTab, goBack) {
     nearest.focus();
   });
 
-  root.addEventListener('pointermove', () => {
-    if (activeTab() === 'ambient') show();
-  });
-  root.addEventListener('pointerdown', () => {
-    if (activeTab() === 'ambient') show();
-  });
+  root.addEventListener('pointermove', show);
+  root.addEventListener('pointerdown', show);
   window.addEventListener('calendar-native-back', goBack);
   return {hide};
 }

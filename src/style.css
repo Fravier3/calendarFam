@@ -119,6 +119,7 @@ body.tv{color-scheme:light;--canvas:#e9f1f6;--panel:#fff;--control:#eff5f8;--ink
 .tv .tv-menu-overlay{position:fixed;inset:2.8vh 0 auto;margin-bottom:0;box-shadow:0 8px 32px #0a243752}
 .tv .tv-menu button{min-height:43px;font-size:clamp(.9rem,1.55vw,1.45rem);font-weight:700;padding:6px 18px;border-color:transparent}
 .tv .tv-menu button[aria-current=page]{background:#daf1f4;color:#0b5f75}
+.tv .tv-close{position:fixed;top:3vh;right:3vw;z-index:4;min-height:44px;padding:8px 18px;background:#fff;color:#17334a;font-weight:700}
 .tv :is(button,summary):focus{outline:3px solid var(--focus);outline-offset:2px}
 .tv .day:focus{outline-offset:-3px}
 html.tv-page,body.tv{min-height:100%;background:#fff}

@@ -10,6 +10,7 @@ import {tvNavigation} from './tv-navigation.js';
 const root=document.querySelector('#root');
 const query=new URLSearchParams(location.search);
 const native=query.has('native');
+const canClose=native&&query.get('close')==='1';
 const tv=native||query.has('tv');
 document.body.classList.toggle('tv',tv);
 document.documentElement.classList.toggle('tv-page',tv);
@@ -159,7 +160,7 @@ function accountView() {
 const tabs=tv?[['ambient','Ambiente'],['calendar','Calendario']]:[['ambient','Portada'],['calendar','Calendario'],['photos','Fondos'],['settings','Personalizar'],['account','Cuenta']];
 function render() {
   const active=document.activeElement;
-  const focusKey=['day','tab','view','step','today'].find(key=>active?.dataset[key]!==undefined);
+  const focusKey=['day','tab','view','step','today','closeApp'].find(key=>active?.dataset[key]!==undefined);
   const focusValue=focusKey&&active.dataset[focusKey];
   const previousMenu=root.querySelector('.tv-menu');
   const menuHidden=tab!=='ambient'||!previousMenu||previousMenu.hidden;
@@ -168,8 +169,11 @@ function render() {
   const authNeeded=!account&&(tab==='calendar'||!tv&&['photos','settings'].includes(tab));
   const content=authNeeded?accountView():tab==='ambient'?ambientView():tab==='calendar'?calendarView(events,{day,view,tv,signedIn:!!account,editing}):tab==='photos'?photoForm(gallery(),settings):tab==='settings'?settingsForm(settings)+widgetsForm(settings):accountView();
   const buttons=tabs.map(([id,label])=>`<button data-tab="${id}" aria-current="${tab===id?'page':'false'}">${label}</button>`).join('');
-  const header=tv?`<nav class="tv-menu ${tab==='ambient'?'tv-menu-overlay':''}" aria-label="Pantallas de TV" ${menuHidden?'hidden':''}>${buttons}</nav>`:`<header class="top"><strong><img src="/icon-192.png" alt="" width="32" height="32">Centro Vázquez Santiago</strong><nav aria-label="Secciones">${buttons}</nav></header>`;
-  root.innerHTML=`${header}<div class="main ${tab==='ambient'?'full':''}">${content}</div><output id="notice" aria-live="polite">${safe(notice)}</output>`;
+  const ambient=tab==='ambient';
+  const closeVisible=root.querySelector('[data-close-app]')?.hidden===false;
+  const closeButton=canClose?`<button type="button" ${ambient?'':'class="tv-close"'} data-close-app ${closeVisible?'':'hidden'}>Cerrar app</button>`:'';
+  const header=tv?`<nav class="tv-menu ${ambient?'tv-menu-overlay':''}" aria-label="Pantallas de TV" ${menuHidden?'hidden':''}>${buttons}${ambient?closeButton:''}</nav>`:`<header class="top"><strong><img src="/icon-192.png" alt="" width="32" height="32">Centro Vázquez Santiago</strong><nav aria-label="Secciones">${buttons}</nav></header>`;
+  root.innerHTML=`${header}${ambient?'':closeButton}<div class="main ${ambient?'full':''}">${content}</div><output id="notice" aria-live="polite">${safe(notice)}</output>`;
   clearInterval(rotation);
   if(tab==='ambient'){
     const stage=root.querySelector('.backdrop');
@@ -185,7 +189,7 @@ function render() {
     rotation=setInterval(()=>{scene++;changeBackground();},clamp(seconds,8,120)*1000);
   }
   if(tv&&(tab==='calendar'||!menuHidden)){
-    const candidates=[...root.querySelectorAll('button:not([hidden] button)')];
+    const candidates=[...root.querySelectorAll('button:not([hidden]):not([hidden] button)')];
     const previous=candidates.find(el=>focusKey&&el.dataset[focusKey]===focusValue);
     (previous||root.querySelector(tab==='calendar'?'[aria-pressed=true], .signin input':'[data-tab="ambient"]'))?.focus({preventScroll:true});
   }
@@ -240,6 +244,7 @@ root.addEventListener('click',async event=>{
   if(!button||button.closest('form')&&button.type==='submit')return;
   const d=button.dataset;
   try {
+    if('closeApp'in d&&canClose){location.assign('/__tv_close');return;}
     if(d.tab){
       tab=d.tab;editing=null;notice='';
       if(tv&&tab==='ambient')navigation.hide();
