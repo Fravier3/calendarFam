@@ -14,7 +14,7 @@ export function readableHour(value) {const [h,m]=value.split(':').map(Number);re
 export const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
 export function countdownParts(date,now=Date.now()){
   const target=Date.parse(date+'T00:00:00-04:00');
-  if(!Number.isFinite(target))return {days:'',time:'',label:''};
+  if(!Number.isFinite(target))return {days:'',hours:'',minutes:'',seconds:''};
   const total=Math.max(0,Math.floor((target-Number(now))/1000));
   const days=Math.floor(total/86400);
   const hours=Math.floor(total%86400/3600);
@@ -22,8 +22,9 @@ export function countdownParts(date,now=Date.now()){
   const seconds=total%60;
   const pad=value=>String(value).padStart(2,'0');
   return {
-    days:`${days} ${days===1?'día':'días'}`,
-    time:`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
-    label:`${hours} horas, ${minutes} minutos y ${seconds} segundos`,
+    days:String(days),
+    hours:pad(hours),
+    minutes:pad(minutes),
+    seconds:pad(seconds),
   };
 }

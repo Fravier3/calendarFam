@@ -120,10 +120,9 @@ async function changeBackground() {
 function updateClock() {
   for(const counter of root.querySelectorAll('[data-countdown]')){
     const value=countdownParts(counter.dataset.countdown);
-    counter.querySelector('[data-countdown-days]').textContent=value.days;
-    const timer=counter.querySelector('[data-countdown-time]');
-    timer.textContent=value.time;
-    timer.setAttribute('aria-label',value.label);
+    for(const number of counter.querySelectorAll('[data-countdown-part]')){
+      number.textContent=value[number.dataset.countdownPart];
+    }
   }
   const time=root.querySelector('[data-clock]');
   if(!time)return;
@@ -158,7 +157,7 @@ function ambientView() {
   ${settings.weather?`<div class="weather"><p>${tv?'Cayey':'Cayey, Puerto Rico'}</p><div class="weather-data">${weatherDisplay()}</div></div>`:''}</div>
   <div class="ambient-meta">${settings.next&&next?`<p><small>Próximo evento</small><strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))} · ${readableHour(next.start)}</span></p>`:''}
   ${settings.widgets.map(widget=>widget.type==='countdown'
-    ?`<p class="countdown-widget" data-countdown="${safe(widget.date)}"><small>${safe(widget.title)}</small><strong data-countdown-days></strong><strong class="countdown-value" data-countdown-time></strong></p>`
+    ?`<p class="countdown-widget" data-countdown="${safe(widget.date)}"><small>${safe(widget.title)}</small><strong class="countdown-value">${[['days','días'],['hours','horas'],['minutes','minutos'],['seconds','segundos']].map(([part,label])=>`<span class="countdown-unit"><b data-countdown-part="${part}"></b><small>${label}</small></span>`).join('')}</strong></p>`
     :`<p><small>${safe(widget.title)}</small><strong>${safe(widget.text)}</strong></p>`).join('')}
   </div><div class="credit"></div></section>`;
 }
