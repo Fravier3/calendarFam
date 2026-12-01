@@ -12,14 +12,18 @@ export function sortedEvents(events) {return [...events].sort((a,b)=>(a.date+a.s
 export function safe(value) {return String(value??'').replace(/[&<>"']/g, character=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\x27':'&#39;'})[character]);}
 export function readableHour(value) {const [h,m]=value.split(':').map(Number);return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');}
 export const clamp = (value,min,max) => Math.max(min,Math.min(max,value));
-export function countdownLabel(date,now=Date.now()){
+export function countdownParts(date,now=Date.now()){
   const target=Date.parse(date+'T00:00:00-04:00');
-  if(!Number.isFinite(target))return '';
+  if(!Number.isFinite(target))return {days:'',time:'',label:''};
   const total=Math.max(0,Math.floor((target-Number(now))/1000));
   const days=Math.floor(total/86400);
   const hours=Math.floor(total%86400/3600);
   const minutes=Math.floor(total%3600/60);
   const seconds=total%60;
   const pad=value=>String(value).padStart(2,'0');
-  return `${days} ${days===1?'día':'días'} · ${pad(hours)} h ${pad(minutes)} min ${pad(seconds)} s`;
+  return {
+    days:`${days} ${days===1?'día':'días'}`,
+    time:`${pad(hours)}:${pad(minutes)}:${pad(seconds)}`,
+    label:`${hours} horas, ${minutes} minutos y ${seconds} segundos`,
+  };
 }

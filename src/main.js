@@ -1,6 +1,6 @@
 import './style.css';
 import * as cloud from './cloud.js';
-import {addDays,clamp,countdownLabel,dateKey,dateLabel,defaults,monthStart,readableHour,safe,sortedEvents,ZONE} from './data.js';
+import {addDays,clamp,countdownParts,dateKey,dateLabel,defaults,monthStart,readableHour,safe,sortedEvents,ZONE} from './data.js';
 import {calendarView} from './calendar.js';
 import {photoForm,settingsForm,widgetsForm} from './settings.js';
 import {landscapes} from './landscapes.js';
@@ -119,7 +119,11 @@ async function changeBackground() {
 }
 function updateClock() {
   for(const counter of root.querySelectorAll('[data-countdown]')){
-    counter.textContent=countdownLabel(counter.dataset.countdown);
+    const value=countdownParts(counter.dataset.countdown);
+    counter.querySelector('[data-countdown-days]').textContent=value.days;
+    const timer=counter.querySelector('[data-countdown-time]');
+    timer.textContent=value.time;
+    timer.setAttribute('aria-label',value.label);
   }
   const time=root.querySelector('[data-clock]');
   if(!time)return;
@@ -154,7 +158,7 @@ function ambientView() {
   ${settings.weather?`<div class="weather"><p>${tv?'Cayey':'Cayey, Puerto Rico'}</p><div class="weather-data">${weatherDisplay()}</div></div>`:''}</div>
   <div class="ambient-meta">${settings.next&&next?`<p><small>Próximo evento</small><strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))} · ${readableHour(next.start)}</span></p>`:''}
   ${settings.widgets.map(widget=>widget.type==='countdown'
-    ?`<p class="countdown-widget"><small>${safe(widget.title)}</small><strong class="countdown-value" data-countdown="${safe(widget.date)}">${safe(countdownLabel(widget.date))}</strong></p>`
+    ?`<p class="countdown-widget" data-countdown="${safe(widget.date)}"><small>${safe(widget.title)}</small><strong data-countdown-days></strong><strong class="countdown-value" data-countdown-time></strong></p>`
     :`<p><small>${safe(widget.title)}</small><strong>${safe(widget.text)}</strong></p>`).join('')}
   </div><div class="credit"></div></section>`;
 }
