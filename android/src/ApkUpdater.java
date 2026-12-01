@@ -127,7 +127,7 @@ public final class ApkUpdater {
     }
 
     private static Release fetchRelease() throws Exception {
-        HttpURLConnection connection = open("android/tv-update.json");
+        HttpURLConnection connection = open("android/tv-update-v2.json");
         try (InputStream stream = connection.getInputStream();
              ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
             copy(stream, bytes, 8192, null);

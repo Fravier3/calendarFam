@@ -18,7 +18,8 @@ import java.io.IOException;
 
 public final class MainActivity extends Activity {
     private static final String HOST = "calendar-fam.vercel.app";
-    private static final String HOME = "https://" + HOST + "/?native=1";
+    private static final String HOME = "https://" + HOST + "/?native=1&close=1";
+    private static final String CLOSE_PATH = "/__tv_close";
     private WebView view;
     private ApkUpdater updater;
     private volatile boolean offline;
@@ -42,6 +43,11 @@ public final class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptThirdPartyCookies(view, true);
         view.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView web, WebResourceRequest request) {
+                if (request.isForMainFrame() && allowed(request.getUrl())
+                        && CLOSE_PATH.equals(request.getUrl().getPath())) {
+                    finish();
+                    return true;
+                }
                 return !allowed(request.getUrl());
             }
 
