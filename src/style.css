@@ -192,3 +192,112 @@ html.tv-page,body.tv{min-height:100%;background:#fff}
 .ambient .clock time{font-family:Inter,"Avenir Next","Segoe UI",system-ui,sans-serif;font-weight:620;letter-spacing:-.025em}
 .clock-separator{display:inline-block;margin-inline:.055em;letter-spacing:normal}
 @media(prefers-reduced-motion:reduce){.ambient .backdrop{transition:none}}
+
+.tv .ambient:is(.layout-panoramic,.layout-ambient)::after{
+  background:linear-gradient(to bottom,rgb(4 16 27 / calc(.18 + var(--shade) * .7)),transparent 38%),
+             linear-gradient(to top,rgb(4 15 24 / calc(.22 + var(--shade) * .75)),transparent 38%);
+}
+.tv .layout-panoramic .weather{
+  display:grid;
+  grid-template-columns:repeat(2,max-content);
+  align-items:baseline;
+  justify-content:end;
+  column-gap:.55em;
+  text-align:right;
+}
+.tv .layout-panoramic .weather-data{display:contents}
+.tv .layout-panoramic .temperature{font-size:clamp(20px,calc(2.65vw * var(--scale)),64px)}
+.tv .layout-panoramic .temperature i{display:none}
+.tv .layout-panoramic .weather-data :is(strong,span){grid-column:1/-1}
+.tv .layout-panoramic .ambient-meta{
+  max-width:none;
+  justify-content:flex-end;
+  align-items:end;
+}
+.tv .layout-panoramic .next-event{margin-inline-end:auto}
+.tv .layout-panoramic .next-event + p{border-inline-start:0;padding-inline-start:0}
+.tv .layout-panoramic .countdown-widget>small{text-align:left}
+.tv .layout-panoramic .countdown-unit b{min-inline-size:2ch;text-align:center}
+.tv .ambient:is(.layout-panoramic,.layout-ambient) .credit{
+  position:static;
+  grid-row:2;
+  justify-self:end;
+  align-self:end;
+  max-width:60%;
+  margin-bottom:1.5vh;
+}
+.tv .layout-ambient{
+  padding-bottom:0;
+}
+.tv .layout-ambient .readouts{
+  justify-content:center;
+  padding-top:2vh;
+  text-align:center;
+}
+.tv .layout-ambient .ambient-meta{
+  max-width:none;
+  margin-inline:calc(-1 * var(--edge-inline));
+  padding:1.6vh var(--edge-inline);
+  gap:1vh 0;
+  justify-content:center;
+  align-items:stretch;
+  background:#0a131b;
+  text-shadow:none;
+}
+.tv .layout-ambient .ambient-meta:empty{display:none}
+.tv .layout-ambient .ambient-meta p{
+  display:flex;
+  flex:1 1 25%;
+  flex-wrap:wrap;
+  align-content:center;
+  align-items:baseline;
+  justify-content:center;
+  gap:.2em .45em;
+  padding-inline:1vw;
+  max-width:none;
+  text-align:center;
+  font-size:clamp(13px,1.65vw,40px);
+}
+.tv .layout-ambient .ambient-meta :is(strong,span){font-size:inherit;min-width:0;margin:0}
+.tv .layout-ambient .ambient-meta span:not(:empty)::before{content:'·';margin-inline-end:.45em}
+.tv .layout-ambient [data-countdown-summary]{font-variant-numeric:tabular-nums}
+
+.tv .tv-settings{
+  width:min(80vw,1000px);
+  margin:auto;
+  padding:clamp(16px,2.5vw,42px);
+}
+.tv-settings-back{float:right}
+.tv-settings h2{
+  margin-block:.4em 1em;
+  font-size:clamp(15px,1.6vw,26px);
+  color:var(--muted);
+}
+.tv-layout-options{display:grid;gap:clamp(6px,1.2vh,18px)}
+.tv-layout-options button{
+  display:grid;
+  grid-template-columns:clamp(62px,10vw,140px) minmax(0,1fr) auto;
+  align-items:center;
+  gap:clamp(10px,1.6vw,24px);
+  padding:clamp(6px,1vw,16px);
+  text-align:left;
+}
+.tv-layout-options button[aria-pressed=true]{background:#e4f5f7;border-color:#83c8d1}
+.tv-layout-copy{display:grid;gap:.24em}
+.tv-layout-copy strong{font-size:clamp(16px,2vw,30px)}
+.tv-layout-copy small{font-size:clamp(12px,1.35vw,20px)}
+.tv-layout-selected{color:#0b5f75;font-size:clamp(12px,1.25vw,18px);font-weight:700}
+.tv-layout-preview{
+  position:relative;
+  aspect-ratio:16/9;
+  border-radius:5px;
+  background:linear-gradient(155deg,#152c43,#315d68 57%,#5c7866);
+}
+.tv-layout-preview i{position:absolute;display:block;border-radius:2px;background:#fff}
+.tv-layout-preview i:first-child{inset:14% auto auto 9%;width:31%;height:18%}
+.tv-layout-preview i:nth-child(2){inset:14% 9% auto auto;width:16%;height:10%}
+.tv-layout-preview i:last-child{inset:auto auto 14% 9%;width:44%;height:10%}
+.preview-panoramic i:last-child{width:23%;box-shadow:clamp(37px,6vw,84px) 0 #fff}
+.preview-ambient i:first-child{left:34.5%}
+.preview-ambient i:nth-child(2){display:none}
+.preview-ambient i:last-child{inset:auto 0 0;width:100%;height:16%;background:#0a131b}

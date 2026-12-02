@@ -58,6 +58,7 @@ export function tvNavigation(root, activeTab, goBack) {
       [...root.querySelectorAll('.period button')],
       [...root.querySelectorAll('.segments button')],
       [...root.querySelectorAll('.week-day')],
+      ...[...root.querySelectorAll('.tv-settings button')].map(element=>[element]),
       ...[...root.querySelectorAll('.signin input,.signin button')].map(element=>[element]),
     ].filter(row => row.length);
     const cells = [...root.querySelectorAll('.month-grid [data-day]')];

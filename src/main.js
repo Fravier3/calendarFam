@@ -2,7 +2,7 @@ import './style.css';
 import * as cloud from './cloud.js';
 import {addDays,clamp,countdownParts,dateKey,dateLabel,defaults,monthStart,readableHour,safe,sortedEvents,ZONE} from './data.js';
 import {calendarView} from './calendar.js';
-import {photoForm,settingsForm,widgetsForm} from './settings.js';
+import {photoForm,settingsForm,tvSettingsView,validTVLayout,widgetsForm} from './settings.js';
 import {landscapes} from './landscapes.js';
 import {temperature,weather} from './weather.js';
 import {tvNavigation} from './tv-navigation.js';
@@ -12,6 +12,14 @@ const query=new URLSearchParams(location.search);
 const native=query.has('native');
 const canClose=native&&query.get('close')==='1';
 const tv=native||query.has('tv');
+const tvLayoutKey='calendarfam.tvLayout';
+let tvLayout='standard';
+if(tv){
+  try {
+    const savedLayout=localStorage.getItem(tvLayoutKey);
+    if(validTVLayout(savedLayout))tvLayout=savedLayout;
+  } catch {}
+}
 document.body.classList.toggle('tv',tv);
 document.documentElement.classList.toggle('tv-page',tv);
 let account=null,records=[],settings={...defaults},events=[],photos=[],lastSnapshot='',syncPromise,rotation,scene=0,selection='';
@@ -123,6 +131,8 @@ function updateClock() {
     for(const number of counter.querySelectorAll('[data-countdown-part]')){
       number.textContent=value[number.dataset.countdownPart];
     }
+    const summary=counter.querySelector('[data-countdown-summary]');
+    if(summary)summary.textContent=value.days===''?'':`${value.days} ${value.days==='1'?'día':'días'}`;
   }
   const time=root.querySelector('[data-clock]');
   if(!time)return;
@@ -139,8 +149,9 @@ async function refreshWeather() {
   const block=root.querySelector('.weather-data');
   if(block)block.innerHTML=weatherDisplay();
 }
-function weatherDisplay() {
+function weatherDisplay(compact=tv&&tvLayout==='ambient') {
   const w=weatherData,unit=settings.unit;
+  if(compact)return temperature(w?.temp,unit)+(w?` ${unit}`:'');
   const forecast=w&&(tv
     ? `${temperature(w.max,unit)} / ${temperature(w.min,unit)}`
     : `Máx. ${temperature(w.max,unit)} · Mín. ${temperature(w.min,unit)}`);
@@ -151,31 +162,39 @@ function ambientView() {
   const date=dateLabel(today,tv?{weekday:'long',day:'numeric',month:'long'}:{dateStyle:'full'});
   const now=new Intl.DateTimeFormat('en-GB',{timeZone:ZONE,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const next=events.find(item=>item.date>today||item.date===today&&item.end>=now);
-  return `<section class="ambient ${settings.layout==='stack'?'stack':''} ${settings.seconds?'clock-with-seconds':''}" style="--shade:${clamp(Number(settings.shade),15,85)/100};--scale:${clamp(Number(settings.scale),70,130)/100}">
+  const compact=tv&&tvLayout==='ambient';
+  const layout=tv?`layout-${tvLayout}`:'';
+  const stack=settings.layout==='stack'&&(!tv||tvLayout==='standard');
+  const nextEvent=settings.next&&next?`<p class="next-event">${compact
+    ?`<strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))}</span>`
+    :`<small>Próximo evento</small><strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))} · ${readableHour(next.start)}</span>`}</p>`:'';
+  return `<section class="ambient ${layout} ${stack?'stack':''} ${settings.seconds?'clock-with-seconds':''}" style="--shade:${clamp(Number(settings.shade),15,85)/100};--scale:${clamp(Number(settings.scale),70,130)/100}">
   <img class="backdrop" alt=""><img class="backdrop" alt=""><div class="readouts">
   ${settings.clock?`<div class="clock">${settings.date?`<p>${date}</p>`:''}<time data-clock><span class="clock-digits"><span class="clock-number"></span><span class="clock-separator">:</span><span class="clock-number"></span>${settings.seconds?`<span class="clock-separator">:</span><span class="clock-number"></span>`:''}</span><small></small></time></div>`:(settings.date?`<p class="only-date">${date}</p>`:'')}
-  ${settings.weather?`<div class="weather"><p>${tv?'Cayey':'Cayey, Puerto Rico'}</p><div class="weather-data">${weatherDisplay()}</div></div>`:''}</div>
-  <div class="ambient-meta">${settings.next&&next?`<p><small>Próximo evento</small><strong>${safe(next.title)}</strong><span>${safe(dateLabel(next.date,{month:'short',day:'numeric'}))} · ${readableHour(next.start)}</span></p>`:''}
+  ${settings.weather&&!compact?`<div class="weather"><p>${tv?'Cayey':'Cayey, Puerto Rico'}</p><div class="weather-data">${weatherDisplay()}</div></div>`:''}</div>
+  <div class="ambient-meta">${settings.weather&&compact?`<p><strong>Cayey</strong><span class="weather-data">${weatherDisplay()}</span></p>`:''}${nextEvent}
   ${settings.widgets.map(widget=>widget.type==='countdown'
-    ?`<p class="countdown-widget" data-countdown="${safe(widget.date)}"><small>${safe(widget.title)}</small><strong class="countdown-value">${[['days','días'],['hours','horas'],['minutes','minutos'],['seconds','segundos']].map(([part,label])=>`<span class="countdown-unit"><b data-countdown-part="${part}"></b><small>${label}</small></span>`).join('')}</strong></p>`
-    :`<p><small>${safe(widget.title)}</small><strong>${safe(widget.text)}</strong></p>`).join('')}
-  </div><div class="credit"></div></section>`;
+    ?`<p class="countdown-widget" data-countdown="${safe(widget.date)}">${compact
+      ?`<strong>${safe(widget.title)}</strong><span data-countdown-summary></span>`
+      :`<small>${safe(widget.title)}</small><strong class="countdown-value">${[['days','días'],['hours','horas'],['minutes','minutos'],['seconds','segundos']].map(([part,label])=>`<span class="countdown-unit"><b data-countdown-part="${part}"></b><small>${label}</small></span>`).join('')}</strong>`}</p>`
+    :`<p>${compact?`<strong>${safe(widget.title)}</strong><span>${safe(widget.text)}</span>`:`<small>${safe(widget.title)}</small><strong>${safe(widget.text)}</strong>`}</p>`).join('')}</div>
+  <div class="credit"></div></section>`;
 }
 function accountView() {
   if(account)return `<section class="panel form-grid"><h1>Tu cuenta</h1><p>${safe(account.name||account.email)}</p><button class="primary" data-tab="calendar">Abrir calendario</button><button data-logout>Cerrar sesión</button></section>`;
   return `<section class="panel signin"><h1>${tv?'Calendario familiar':'Tu centro familiar'}</h1><p>${tv?'Entra una vez con la cuenta familiar de la TV.':'Entra para ver y editar el calendario familiar.'}</p><form class="form-grid" data-form="login"><label>Correo<input name="email" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" required></label><label>Contraseña<input name="password" type="password" minlength="8" autocomplete="current-password" required></label><button class="primary">Entrar</button></form></section>`;
 }
-const tabs=tv?[['ambient','Ambiente'],['calendar','Calendario']]:[['ambient','Portada'],['calendar','Calendario'],['photos','Fondos'],['settings','Personalizar'],['account','Cuenta']];
+const tabs=tv?[['ambient','Ambiente'],['calendar','Calendario'],['tv-settings','Configuración']]:[['ambient','Portada'],['calendar','Calendario'],['photos','Fondos'],['settings','Personalizar'],['account','Cuenta']];
 function render() {
   const active=document.activeElement;
-  const focusKey=['day','tab','view','step','today','closeApp'].find(key=>active?.dataset[key]!==undefined);
+  const focusKey=['day','tab','view','step','today','closeApp','tvLayout'].find(key=>active?.dataset[key]!==undefined);
   const focusValue=focusKey&&active.dataset[focusKey];
   const previousMenu=root.querySelector('.tv-menu');
   const menuHidden=tab!=='ambient'||!previousMenu||previousMenu.hidden;
   const oldImage=root.querySelector('.backdrop.current[src]');
   const oldPhoto=gallery().find(photo=>photo.id===selection&&!settings.hidden.includes(photo.id));
   const authNeeded=!account&&(tab==='calendar'||!tv&&['photos','settings'].includes(tab));
-  const content=authNeeded?accountView():tab==='ambient'?ambientView():tab==='calendar'?calendarView(events,{day,view,tv,signedIn:!!account,editing}):tab==='photos'?photoForm(gallery(),settings):tab==='settings'?settingsForm(settings)+widgetsForm(settings):accountView();
+  const content=authNeeded?accountView():tab==='ambient'?ambientView():tab==='calendar'?calendarView(events,{day,view,tv,signedIn:!!account,editing}):tab==='tv-settings'?tvSettingsView(tvLayout):tab==='photos'?photoForm(gallery(),settings):tab==='settings'?settingsForm(settings)+widgetsForm(settings):accountView();
   const buttons=tabs.map(([id,label])=>`<button data-tab="${id}" aria-current="${tab===id?'page':'false'}">${label}</button>`).join('');
   const ambient=tab==='ambient';
   const closeVisible=root.querySelector('[data-close-app]')?.hidden===false;
@@ -196,10 +215,11 @@ function render() {
     const seconds=tv&&Number(settings.interval)===20?17:Number(settings.interval);
     rotation=setInterval(()=>{scene++;changeBackground();},clamp(seconds,8,120)*1000);
   }
-  if(tv&&(tab==='calendar'||!menuHidden)){
+  if(tv&&(tab==='calendar'||tab==='tv-settings'||!menuHidden)){
     const candidates=[...root.querySelectorAll('button:not([hidden]):not([hidden] button)')];
     const previous=candidates.find(el=>focusKey&&el.dataset[focusKey]===focusValue);
-    (previous||root.querySelector(tab==='calendar'?'[aria-pressed=true], .signin input':'[data-tab="ambient"]'))?.focus({preventScroll:true});
+    const target=tab==='tv-settings'?'[data-tv-layout][aria-pressed=true]':tab==='calendar'?'[aria-pressed=true], .signin input':'[data-tab="ambient"]';
+    (previous||root.querySelector(target))?.focus({preventScroll:true});
   }
 }
 async function submit(form) {
@@ -253,6 +273,12 @@ root.addEventListener('click',async event=>{
   const d=button.dataset;
   try {
     if('closeApp'in d&&canClose){location.assign('/__tv_close');return;}
+    if(tv&&validTVLayout(d.tvLayout)){
+      localStorage.setItem(tvLayoutKey,d.tvLayout);
+      tvLayout=d.tvLayout;
+      back();
+      return;
+    }
     if(d.tab){
       tab=d.tab;editing=null;notice='';
       if(tv&&tab==='ambient')navigation.hide();

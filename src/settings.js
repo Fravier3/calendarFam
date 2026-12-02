@@ -2,6 +2,28 @@ import {safe} from './data.js';
 const check = (name,label,settings) => `<label class="toggle"><span>${label}</span><input type="checkbox" name="${name}" ${settings[name]?'checked':''}></label>`;
 const options=(values,current)=>Object.entries(values).map(([key,label])=>`<option value="${key}" ${current===key?'selected':''}>${label}</option>`).join('');
 const range=(name,label,value,min,max)=>`<label>${label}<span class="range"><input type="range" name="${name}" min="${min}" max="${max}" value="${Number(value)}"><output>${Number(value)}</output></span></label>`;
+const tvLayouts = [
+  {id:'standard', title:'Standard', description:'Reloj a la izquierda y eventos agrupados abajo.'},
+  {id:'panoramic', title:'Panorámica', description:'Paisaje a pantalla completa, próximo evento a la izquierda y cuenta regresiva a la derecha.'},
+  {id:'ambient', title:'Modo ambiente', description:'Reloj centrado y una franja inferior con el clima, el evento y los días restantes.'},
+];
+export const validTVLayout = value => tvLayouts.some(layout=>layout.id===value);
+
+export function tvSettingsView(current) {
+  return `<section class="panel tv-settings" aria-labelledby="tv-settings-title">
+    <button type="button" class="tv-settings-back" data-tab="ambient">Volver</button>
+    <h1 id="tv-settings-title">Configuración</h1>
+    <h2>Diseño de pantalla</h2>
+    <div class="tv-layout-options">
+      ${tvLayouts.map(({id,title,description})=>`<button type="button" data-tv-layout="${id}" aria-pressed="${id===current}">
+        <span class="tv-layout-preview preview-${id}" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="tv-layout-copy"><strong>${title}</strong><small>${description}</small></span>
+        ${id===current?'<span class="tv-layout-selected">Activo</span>':''}
+      </button>`).join('')}
+    </div>
+  </section>`;
+}
+
 export function settingsForm(s) {
   return `<form data-form="settings" class="panel form-grid"><h1>Diseña tu pantalla</h1>
   <div class="checks">${[['clock','Reloj'],['weather','Temperatura de Cayey'],['date','Fecha'],['next','Próximo evento'],['place','Nombre del fondo'],['forecast','Máxima y mínima'],['hour24','Formato de 24 horas'],['seconds','Mostrar segundos']].map(([k,l])=>check(k,l,s)).join('')}</div>
